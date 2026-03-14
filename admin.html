@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Rony's</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f4f7f6; }
+        .admin-container { display: flex; min-height: 100vh; margin-top: 80px; }
+        .sidebar { width: 250px; background: var(--soft-black); color: white; padding: 2rem 1rem; position: fixed; height: calc(100vh - 80px); }
+        .sidebar ul li { padding: 1rem; cursor: pointer; border-radius: 8px; margin-bottom: 0.5rem; transition: var(--transition); }
+        .sidebar ul li:hover, .sidebar ul li.active { background: var(--primary-red); }
+        .main-content { margin-left: 250px; flex: 1; padding: 2rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h3 { font-size: 1rem; color: #888; margin-bottom: 0.5rem; }
+        .stat-card .value { font-size: 2rem; font-weight: bold; color: var(--primary-red); }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; }
+        .chart-container { background: white; padding: 1.5rem; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .admin-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .admin-table th, .admin-table td { padding: 1rem; text-align: left; border-bottom: 1px solid #eee; }
+        .admin-table th { background: #fafafa; font-family: var(--title-font); font-size: 1.1rem; }
+        .status-badge { padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .status-active { background: #d4f7d4; color: #2ecc71; }
+        .status-cancelled { background: #ffd4d4; color: #e63946; }
+        .action-btn { border: none; background: none; cursor: pointer; color: var(--primary-red); font-size: 1.2rem; }
+        
+        @media (max-width: 992px) {
+            .charts-grid { grid-template-columns: 1fr; }
+            .sidebar { width: 80px; }
+            .sidebar span { display: none; }
+            .main-content { margin-left: 80px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <img src="https://res.cloudinary.com/denwpycde/image/upload/v1773364336/logo_ronys_o4o4ph.png" alt="">
+        </div>
+        <div class="user-info" style="color:white; display:flex; align-items:center; gap:1rem;">
+            <span id="adminName">Admin</span>
+            <button class="login-btn" id="logoutBtn">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <div class="admin-container">
+        <aside class="sidebar">
+            <ul>
+                <li class="active" onclick="showSection('dashboard')"><i class="fas fa-chart-line"></i> <span>Dashboard</span></li>
+                <li onclick="showSection('orders')"><i class="fas fa-shopping-bag"></i> <span>Pedidos</span></li>
+                <li onclick="showSection('products')"><i class="fas fa-hamburger"></i> <span>Productos</span></li>
+                <li onclick="showSection('users')"><i class="fas fa-users"></i> <span>Usuarios</span></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <div id="dashboardSection">
+                <h2 style="margin-bottom:2rem;">Dashboard de Métricas</h2>
+                
+                <!-- Quick Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Ventas Totales</h3>
+                        <div class="value" id="totalSales">$0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Pedidos (Mes)</h3>
+                        <div class="value" id="totalOrders">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Ticket Promedio</h3>
+                        <div class="value" id="avgTicket">$0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Nuevos Usuarios</h3>
+                        <div class="value" id="totalUsers">0</div>
+                    </div>
+                </div>
+
+                <!-- Extended Stats -->
+                <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                    <div class="stat-card" style="padding: 1rem;">
+                        <h3 style="font-size: 0.8rem;">Ventas Hoy</h3>
+                        <div class="value" id="salesToday" style="font-size: 1.2rem;">$0</div>
+                    </div>
+                    <div class="stat-card" style="padding: 1rem;">
+                        <h3 style="font-size: 0.8rem;">Ventas Semana</h3>
+                        <div class="value" id="salesWeek" style="font-size: 1.2rem;">$0</div>
+                    </div>
+                    <div class="stat-card" style="padding: 1rem;">
+                        <h3 style="font-size: 0.8rem;">Ventas Año</h3>
+                        <div class="value" id="salesYear" style="font-size: 1.2rem;">$0</div>
+                    </div>
+                    <div class="stat-card" style="padding: 1rem;">
+                        <h3 style="font-size: 0.8rem;">Tasa Recompra</h3>
+                        <div class="value" id="reorderRate" style="font-size: 1.2rem;">0%</div>
+                    </div>
+                </div>
+
+                <!-- Main Charts -->
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Crecimiento de Ventas (Líneas)</h3>
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Ventas por Categoría (Torta)</h3>
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <h3>Ventas por Producto (Barras)</h3>
+                        <canvas id="productsBarChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Pedidos por Hora (Picos)</h3>
+                        <canvas id="hoursChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Advanced Tables -->
+                <div class="charts-grid" style="margin-top: 2rem;">
+                    <div class="chart-container" style="overflow-x: auto;">
+                        <h3 style="margin-bottom: 1rem;">Top 10 Clientes (CLV)</h3>
+                        <table class="admin-table" style="box-shadow: none; font-size: 0.9rem;">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Pedidos</th>
+                                    <th>Total Gastado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topCustomersTable"></tbody>
+                        </table>
+                    </div>
+                    <div class="chart-container" style="overflow-x: auto;">
+                        <h3 style="margin-bottom: 1rem;">Días con más Ventas</h3>
+                        <canvas id="daysChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Orders Section -->
+            <div id="ordersSection" style="display:none;">
+                <h2 style="margin-bottom:2rem;">Todos los Pedidos</h2>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Cliente</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Fecha</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Products Section -->
+            <div id="productsSection" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                    <h2>Administrar Productos</h2>
+                    <button class="btn btn-primary" onclick="alert('Funcionalidad para agregar producto')">+ Nuevo Producto</button>
+                </div>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Imagen</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Precio</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Users Section -->
+            <div id="usersSection" style="display:none;">
+                <h2 style="margin-bottom:2rem;">Gestión de Usuarios</h2>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre Completo</th>
+                            <th>Email</th>
+                            <th>Celular</th>
+                            <th>Rol</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/573192021389" class="whatsapp-floating" target="_blank" rel="noopener noreferrer">
+        <i class="fab fa-whatsapp"></i>
+        <span>WhatsApp</span>
+    </a>
+
+    <!-- Chatbase Chatbot Integration -->
+    <script>
+    (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="9-Bxs-Fjg3F08qT6yq5-z";script.domain="https://www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();
+    
+    // Position Chatbase above possible floating actions
+    window.chatbase("setConfig", {
+        "button": {
+            "bottom": 120,
+            "right": 40
+        }
+    });
+    </script>
+    
+    <script src="admin.js"></script>
+</body>
+</html>

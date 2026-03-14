@@ -1,0 +1,341 @@
+// Supabase Configuration
+const SUPABASE_URL = 'https://xbqrndnzmrrgugswkzxw.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_o7w4p1K5L7x69rLAWPkzYQ_sGows-X3';
+const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const ADMIN_EMAIL = 'olartepalominoronald@gmail.com'.toLowerCase();
+
+// State Management
+let salesChart = null;
+let categoryChart = null;
+
+// UI Switcher
+function showSection(sectionId) {
+    const sections = ['dashboard', 'orders', 'products', 'users'];
+    sections.forEach(s => {
+        document.getElementById(s + 'Section').style.display = 'none';
+    });
+    
+    document.getElementById(sectionId + 'Section').style.display = 'block';
+    
+    document.querySelectorAll('.sidebar li').forEach(li => li.classList.remove('active'));
+    // Handle manual call or event
+    if (event && event.currentTarget) {
+        event.currentTarget.classList.add('active');
+    }
+}
+
+// Security Check
+async function checkAdmin() {
+    const { data: { user }, error } = await _supabase.auth.getUser();
+    
+    if (error || !user || user.email.toLowerCase().trim() !== ADMIN_EMAIL) {
+        console.log("Admin Check Error/Denied:", error, user);
+        alert('Acceso restringido al superadministrador: ' + ADMIN_EMAIL);
+        window.location.href = 'index.html';
+        return;
+    }
+
+    document.getElementById('adminName').innerText = user.email.split('@')[0];
+    init();
+}
+
+async function init() {
+    loadDashboardMetrics();
+    loadOrders();
+    loadProducts();
+    loadUsers();
+}
+
+// --- Metrics & Charts ---
+async function loadDashboardMetrics() {
+    try {
+        // 1. Resumen General
+        const { data: summary } = await _supabase.from('view_ventas_resumen').select('*').single();
+        if (summary) {
+            document.getElementById('totalSales').innerText = `$${Number(summary.ingresos_totales || 0).toLocaleString()}`;
+            document.getElementById('totalOrders').innerText = summary.pedidos_mes || summary.total_pedidos || 0;
+            document.getElementById('avgTicket').innerText = `$${Math.round(summary.ticket_promedio || 0).toLocaleString()}`;
+            document.getElementById('salesToday').innerText = `$${Number(summary.ventas_hoy || 0).toLocaleString()}`;
+            document.getElementById('salesWeek').innerText = `$${Number(summary.ventas_semana || 0).toLocaleString()}`;
+            document.getElementById('salesYear').innerText = `$${Number(summary.ventas_year || 0).toLocaleString()}`;
+        }
+
+        const { data: profiles } = await _supabase.from('profiles').select('id');
+        document.getElementById('totalUsers').innerText = profiles?.length || 0;
+
+        // 2. Tasa de Recompra
+        const { data: reorder } = await _supabase.from('view_tasa_recompra').select('*').single();
+        if (reorder) {
+            document.getElementById('reorderRate').innerText = `${Math.round(reorder.tasa_recompra_porcentaje || 0)}%`;
+        }
+
+        // 3. Ventas por Categoría (Pie Chart)
+        const { data: catData } = await _supabase.from('view_ventas_categoria').select('*');
+        renderPieChart(catData);
+
+        // 4. Ventas por Producto (Bar Chart)
+        const { data: prodData } = await _supabase.from('view_top_productos').select('*').limit(5);
+        renderProductsBarChart(prodData);
+
+        // 5. Horas Pico (Line/Bar)
+        const { data: hourData } = await _supabase.from('view_ventas_por_hora').select('*');
+        renderHoursChart(hourData);
+
+        // 6. Días de la semana
+        const { data: daysData } = await _supabase.from('view_ventas_dia_semana').select('*');
+        renderDaysChart(daysData);
+
+        // 7. Top Clientes (Table)
+        const { data: topCustomers } = await _supabase.from('view_metricas_clientes').select('*').limit(10);
+        renderTopCustomersTable(topCustomers);
+
+        // 8. Crecimiento (Mocking daily trend if no historical data)
+        renderGrowthChart([]);
+        
+    } catch (err) {
+        console.error("Error cargando métricas:", err);
+    }
+}
+
+function renderGrowthChart(data) {
+    const ctx = document.getElementById('salesChart').getContext('2d');
+    if (salesChart) salesChart.destroy();
+
+    const labels = ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'];
+    const values = [1200000, 1500000, 1800000, 2400000];
+
+    salesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Ingresos Semanales ($)',
+                data: values,
+                borderColor: '#E63946',
+                backgroundColor: 'rgba(230, 57, 70, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: { responsive: true }
+    });
+}
+
+function renderPieChart(data) {
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    if (categoryChart) categoryChart.destroy();
+
+    const labels = data?.map(d => d.categoria) || ['Comida'];
+    const values = data?.map(d => d.total_ingresos) || [0];
+
+    categoryChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: ['#E63946', '#FFC300', '#1F1F1F', '#aaaaaa', '#dddddd', '#ff9f43']
+            }]
+        },
+        options: { plugins: { legend: { position: 'bottom' } } }
+    });
+}
+
+function renderProductsBarChart(data) {
+    const ctx = document.getElementById('productsBarChart').getContext('2d');
+    const labels = data?.map(d => d.name) || [];
+    const values = data?.map(d => d.unidades_totales) || [];
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Unidades Vendidas',
+                data: values,
+                backgroundColor: '#FFC300'
+            }]
+        },
+        options: { indexAxis: 'y' }
+    });
+}
+
+function renderHoursChart(data) {
+    const ctx = document.getElementById('hoursChart').getContext('2d');
+    const labels = Array.from({length: 24}, (_, i) => `${i}:00`);
+    const values = new Array(24).fill(0);
+    
+    data?.forEach(d => {
+        values[Math.floor(d.hora)] = d.num_pedidos;
+    });
+
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Pedidos por Hora',
+                data: values,
+                borderColor: '#E63946',
+                tension: 0.3
+            }]
+        }
+    });
+}
+
+function renderDaysChart(data) {
+    const ctx = document.getElementById('daysChart').getContext('2d');
+    const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const values = new Array(7).fill(0);
+    
+    data?.forEach(d => {
+        values[Math.floor(d.dia_semana)] = d.total_ventas;
+    });
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Ventas por Día',
+                data: values,
+                backgroundColor: '#1F1F1F'
+            }]
+        }
+    });
+}
+
+function renderTopCustomersTable(customers) {
+    const tbody = document.getElementById('topCustomersTable');
+    tbody.innerHTML = '';
+    customers?.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${c.nombre}</td>
+            <td>${c.total_pedidos}</td>
+            <td style="font-weight:bold">$${Number(c.total_gastado).toLocaleString()}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+// --- Crud Operations ---
+
+async function loadProducts() {
+    const { data: products } = await _supabase.from('products').select('*, categories(*)');
+    const tbody = document.getElementById('productsTableBody');
+    tbody.innerHTML = '';
+    
+    products.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><img src="${p.image_url}" width="40" height="40" style="border-radius:5px; object-fit: cover;"></td>
+            <td>${p.name}</td>
+            <td style="max-width: 200px; font-size: 0.8rem; color: #666;">${p.description || '-'}</td>
+            <td>$${Number(p.price).toLocaleString()}</td>
+            <td>${p.categories?.name || 'N/A'}</td>
+            <td><span class="status-badge ${p.active ? 'status-active' : 'status-cancelled'}">${p.active ? 'Activo' : 'Inactivo'}</span></td>
+            <td>
+                <button class="action-btn" onclick="toggleProduct('${p.id}', ${p.active})"><i class="fas ${p.active ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
+                <button class="action-btn" onclick="deleteProduct('${p.id}')"><i class="fas fa-trash"></i></button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+async function loadUsers() {
+    const { data: users } = await _supabase.from('profiles').select('*').order('created_at', { ascending: false });
+    const tbody = document.getElementById('usersTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    users.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${u.full_name || u.name || 'Sin nombre'}</td>
+            <td style="font-size: 0.85rem; color: #666;">${u.email || '-'}</td>
+            <td>${u.phone || '-'}</td>
+            <td><span class="status-badge" style="background:#eee; color:#333;">${u.role}</span></td>
+            <td><span class="status-badge ${u.status === 'active' ? 'status-active' : 'status-cancelled'}">${u.status}</span></td>
+            <td>
+                <button class="action-btn" onclick="updateUserStatus('${u.id}', '${u.status}')" title="Bloquear/Activar">
+                    <i class="fas ${u.status === 'active' ? 'fa-user-lock' : 'fa-user-check'}"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+async function loadOrders() {
+    try {
+        const { data: orders, error } = await _supabase.from('pedidos').select('*, profiles!usuario_id(name)');
+        
+        if (error) {
+            console.error("Error cargando pedidos:", error);
+            return;
+        }
+
+        const tbody = document.getElementById('ordersTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        console.log("Pedidos cargados:", orders?.length);
+        
+        (orders || []).forEach(o => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>#${o.id.substring(0,8)}</td>
+                <td>${o.profiles?.name || 'Cliente'}</td>
+                <td>$${Number(o.total_amount).toLocaleString()}</td>
+                <td>
+                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="action-btn" style="border:1px solid #ddd; padding:2px; border-radius:4px;">
+                        <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Pendiente</option>
+                        <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>En Proceso</option>
+                        <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Completado</option>
+                        <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+                    </select>
+                </td>
+                <td>${new Date(o.created_at).toLocaleDateString()}</td>
+                <td><button class="action-btn"><i class="fas fa-info-circle"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Error cargando pedidos:", err);
+    }
+}
+
+// Actions
+async function toggleProduct(id, current) {
+    await _supabase.from('products').update({ active: !current }).eq('id', id);
+    loadProducts();
+}
+
+async function deleteProduct(id) {
+    if (confirm('¿Eliminar este producto?')) {
+        await _supabase.from('products').delete().eq('id', id);
+        loadProducts();
+    }
+}
+
+async function updateUserStatus(id, currentStatus) {
+    const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
+    await _supabase.from('profiles').update({ status: newStatus }).eq('id', id);
+    loadUsers();
+}
+
+async function updateOrderStatus(id, newStatus) {
+    await _supabase.from('pedidos').update({ status: newStatus }).eq('id', id);
+    loadOrders();
+}
+
+// Initial Call
+document.addEventListener('DOMContentLoaded', checkAdmin);
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await _supabase.auth.signOut();
+    window.location.href = 'index.html';
+});

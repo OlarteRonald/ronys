@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rony's Comidas Rápidas | Las Mejores Hamburguesas</title>
+    <meta name="description" content="Ven a Rony's Comidas Rápidas y prueba las mejores hamburguesas, perros calientes y combos de la ciudad.">
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header id="main-header">
+        <div class="logo">
+            <a href="index.html">
+                <img src="https://res.cloudinary.com/denwpycde/image/upload/v1773364336/logo_ronys_o4o4ph.png" alt="Rony's Logo">
+            </a>
+        </div>
+        
+        <nav>
+            <ul>
+                <li><a href="#inicio">Inicio</a></li>
+                <li><a href="#menu">Menú</a></li>
+                <li><a href="#promociones">Promociones</a></li>
+                <li><a href="#contacto">Contacto</a></li>
+                <li><button class="login-btn" id="loginHeaderBtn">Iniciar Sesión</button></li>
+                <li><button class="btn-logout" id="logoutBtn" style="display:none;"><i class="fas fa-sign-out-alt"></i> Salir</button></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="inicio">
+        <div class="hero-content">
+            <h1>Bienvenido a Rony’s</h1>
+            <p>Las mejores hamburguesas de la ciudad, preparadas con ingredientes frescos y el sabor que te encanta.</p>
+            <div class="hero-btns">
+                <button class="btn btn-primary" onclick="window.location.href='#menu'">Ver Menú</button>
+                <button class="btn btn-outline">Pedir Ahora</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section class="menu-section" id="menu">
+        <h2 class="section-title">Menú</h2>
+        
+        <div class="menu-categories" id="categoryFilters">
+            <button class="category-btn active" data-category="all">Todos</button>
+            <button class="category-btn" data-category="hamburguesas">Hamburguesas</button>
+            <button class="category-btn" data-category="perros">Perros Calientes</button>
+            <button class="category-btn" data-category="acompañamientos">Acompañamientos</button>
+            <button class="category-btn" data-category="bebidas">Bebidas</button>
+            <button class="category-btn" data-category="combos">Combos</button>
+        </div>
+        
+        <div class="menu-grid" id="menuGrid">
+            <!-- Products will be injected here via JS -->
+        </div>
+    </section>
+
+    <!-- Promotions Section -->
+    <section class="promo-section" id="promociones">
+        <div class="promo-container">
+            <h2 class="section-title" style="color:var(--white)">Promoción del Día</h2>
+            <div class="promo-card">
+                <div class="promo-image">
+                    <img src="https://images.unsplash.com/photo-1549611016-3a70d82b5040?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" alt="Promo Perros">
+                </div>
+                <div class="promo-details">
+                    <h2>Combo Super Perro</h2>
+                    <p>2 Perros Sencillos + 2 Gaseosas frías</p>
+                    <div class="promo-price">$16.000</div>
+                    <button class="btn btn-primary" style="margin-top:1rem;">¡Lo quiero!</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comments Section -->
+    <section class="comments-section" id="contacto">
+        <div class="promo-container">
+            <h2 class="section-title">Tu Opinión Cuenta</h2>
+            
+            <div id="commentModule">
+                <!-- If guest -->
+                <div id="guestCommentMsg" class="comment-msg">
+                    <p><i class="fas fa-lock"></i> Debes <a href="javascript:void(0)" onclick="loginModal.classList.add('active')">iniciar sesión</a> para dejarnos un comentario.</p>
+                </div>
+
+                <!-- If logged in -->
+                <form id="commentForm" style="display: none; max-width: 600px; margin: 0 auto; background: white; padding: 2rem; border-radius: 20px; box-shadow: var(--shadow);">
+                    <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
+                        <img id="userCommentAvatar" src="https://ui-avatars.com/api/?name=User" style="width: 50px; height: 50px; border-radius: 50%;">
+                        <div>
+                            <h4 id="userCommentName" style="margin: 0; font-family: var(--body-font);">Usuario</h4>
+                            <p style="margin: 0; font-size: 0.8rem; color: #888;">Cliente Verificado</p>
+                        </div>
+                    </div>
+                    
+                    <div class="rating-input" style="margin-bottom: 1.5rem; text-align: center;">
+                        <p style="margin-bottom: 0.5rem; font-size: 0.9rem; color: #666;">¿Cómo calificarías tu experiencia?</p>
+                        <div class="stars-container" style="display: flex; gap: 0.5rem; justify-content: center; font-size: 1.5rem; color: #ccc; cursor: pointer;">
+                            <i class="fas fa-star star-input" data-value="1"></i>
+                            <i class="fas fa-star star-input" data-value="2"></i>
+                            <i class="fas fa-star star-input" data-value="3"></i>
+                            <i class="fas fa-star star-input" data-value="4"></i>
+                            <i class="fas fa-star star-input" data-value="5"></i>
+                        </div>
+                        <input type="hidden" name="calificacion" id="commentRating" value="5">
+                    </div>
+                    
+                    <textarea name="mensaje" id="commentText" required placeholder="¿Te gustó tu pedido? Cuéntanos tu experiencia..." style="width: 100%; min-height: 120px; padding: 1rem; border: 1px solid #eee; border-radius: 12px; margin-bottom: 1rem; font-family: var(--body-font); resize: vertical;"></textarea>
+                    
+                    <input type="hidden" name="email" id="commentEmail">
+                    <input type="hidden" name="usuario" id="commentUserNameHidden">
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%;" id="submitCommentBtn">Enviar Comentario</button>
+                    <div id="commentStatus" style="margin-top: 1rem; text-align: center; font-weight: 600;"></div>
+                </form>
+
+                <!-- List of published comments -->
+                <div id="commentsList">
+                    <!-- Comments will be injected here via JS -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Rony's Comidas Rápidas</h3>
+                <p>El sabor que estabas buscando en cada mordida.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contacto</h3>
+                <p><i class="fas fa-map-marker-alt"></i> Cra 9 N° 10-15 San Gil</p>
+                <p><i class="fas fa-clock"></i> Lunes a Domingo: 4pm - 12am</p>
+            </div>
+            <div class="footer-section">
+                <h3>Legal</h3>
+                <ul class="footer-links" style="list-style: none;">
+                    <li><a href="#">Protección de Datos Personales</a></li>
+                    <li><a href="#">Términos y Condiciones Promociones</a></li>
+                    <li><a href="#">Términos y Condiciones MiRony's</a></li>
+                    <li><a href="#">Política de Cookies</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h3>Sigue disfrutando en nuestras redes sociales</h3>
+                <div class="social-links">
+                    <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook-f"></i></a>
+                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i></a>
+                    <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer"><i class="fab fa-tiktok"></i></a>
+                </div>
+                <h3 style="margin-top: 2rem;">Descarga nuestra app</h3>
+                <div class="app-downloads">
+                    <a href="#"><img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Download_on_the_App_Store_Badge.svg" alt="App Store" style="height: 40px; margin-bottom: 0.5rem;"></a>
+                    <a href="#"><img src="https://upload.wikimedia.org/wikipedia/commons/7/78/Google_Play_Store_badge_EN.svg" alt="Play Store" style="height: 40px;"></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Rony's Comidas Rápidas. Todos los derechos reservados.
+        </div>
+    </footer>
+
+    <!-- Floating Cart Icon -->
+    <div class="cart-floating" id="cartToggle">
+        <i class="fas fa-shopping-cart"></i>
+        <span>Carrito</span>
+        <div class="cart-count">0</div>
+    </div>
+
+    <!-- Side Drawer Cart -->
+    <div class="cart-drawer" id="cartDrawer">
+        <div class="drawer-header">
+            <h2>Tu Pedido</h2>
+            <i class="fas fa-times close-modal" id="closeCart"></i>
+        </div>
+        
+        <div id="cartItemsList">
+            <!-- Items injected via JS -->
+        </div>
+
+        <div class="cart-summary">
+            <div class="summary-row">
+                <span>Subtotal:</span>
+                <span id="cartSubtotal">$0</span>
+            </div>
+            <div class="summary-row summary-total">
+                <span>Total:</span>
+                <span id="cartTotalValue">$0</span>
+            </div>
+            <button class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;" id="checkoutBtn">Confirmar Pedido</button>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal">
+            <i class="fas fa-times close-modal" id="closeModal"></i>
+            <div id="authForm" style="text-align: left;">
+                <h2 id="authTitle" style="margin-bottom:0.5rem;">Iniciar Sesión</h2>
+                <p id="authSubtitle" style="margin-bottom:1.5rem; color:#666; font-family:var(--body-font);">Ingresa tus credenciales para continuar</p>
+
+                <!-- Registration Fields (Hidden by default) -->
+                <div id="registerFields" style="display: none;">
+                    <label style="font-size: 0.9rem; color: #666;">Nombre Completo</label>
+                    <input type="text" id="authName" placeholder="Tu nombre" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+
+                    <label style="font-size: 0.9rem; color: #666;">Número de Celular</label>
+                    <input type="tel" id="authPhone" placeholder="310 000 0000" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                </div>
+
+                <label style="font-size: 0.9rem; color: #666;">Correo Electrónico</label>
+                <input type="email" id="authEmail" placeholder="ejemplo@correo.com" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                
+                <label style="font-size: 0.9rem; color: #666;">Contraseña</label>
+                <input type="password" id="authPassword" placeholder="••••••••" style="width:100%; padding:0.8rem; margin-bottom:1.5rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                
+                <div id="authButtons">
+                    <button class="btn btn-primary" style="width:100%; font-size:1.1rem; padding:0.8rem; margin-bottom: 1rem;" id="authSubmitBtn">Entrar</button>
+                    <p style="text-align: center; font-size: 0.9rem; color: #666;">
+                        <span id="toggleAuthText">¿No tienes cuenta?</span> 
+                        <a href="javascript:void(0)" id="toggleAuthBtn" style="color: var(--primary-red); font-weight: bold; text-decoration: underline;">Regístrate aquí</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal" style="max-width: 500px;">
+            <i class="fas fa-times close-modal" id="closePayment"></i>
+            <h2 style="color: var(--primary-red); margin-bottom: 1rem;">Finalizar Pago</h2>
+            <div style="text-align: left; margin-bottom: 2rem;">
+                <p style="margin-bottom: 1rem;">Total a pagar: <strong id="paymentAmount" style="font-size: 1.5rem; color: var(--soft-black);">$0</strong></p>
+                
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: bold; font-size: 0.9rem;">Información de Entrega</label>
+                    <input type="text" id="deliveryAddress" placeholder="Dirección detallada (Ej: Cra 10 #5-20, Barruo Centro)" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                    <input type="tel" id="deliveryPhone" placeholder="Número de celular / Teléfono" style="width:100%; padding:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                </div>
+                
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Método de Pago</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div class="payment-opt active" onclick="selectPayment(this)">
+                        <i class="fas fa-credit-card"></i> Tarjeta
+                    </div>
+                    <div class="payment-opt" onclick="selectPayment(this)">
+                        <i class="fas fa-mobile-alt"></i> PSE / Nequi
+                    </div>
+                </div>
+
+                <div id="cardDetails">
+                    <input type="text" placeholder="Número de Tarjeta" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px;">
+                    <div style="display: flex; gap: 1rem;">
+                        <input type="text" placeholder="MM/YY" style="flex:1; padding:0.8rem; border:1px solid #ddd; border-radius:10px;">
+                        <input type="text" placeholder="CVV" style="flex:1; padding:0.8rem; border:1px solid #ddd; border-radius:10px;">
+                    </div>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" id="confirmPaymentBtn">Pagar Ahora</button>
+            <p style="margin-top: 1rem; font-size: 0.8rem; color: #888;"><i class="fas fa-shield-alt"></i> Pago 100% seguro y encriptado</p>
+        </div>
+    </div>
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/573192021389" class="whatsapp-floating" target="_blank" rel="noopener noreferrer">
+        <i class="fab fa-whatsapp"></i>
+        <span>WhatsApp</span>
+    </a>
+
+    <!-- Chatbase Chatbot Integration -->
+    <script>
+    (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="9-Bxs-Fjg3F08qT6yq5-z";script.domain="https://www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();
+    
+    // Position Chatbase above the cart button
+    window.chatbase("setConfig", {
+        "button": {
+            "bottom": 120,
+            "right": 40
+        }
+    });
+    </script>
+
+    <script src="app.js"></script>
+</body>
+</html>
