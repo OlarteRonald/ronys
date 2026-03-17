@@ -39,7 +39,7 @@
             <p>Las mejores hamburguesas de la ciudad, preparadas con ingredientes frescos y el sabor que te encanta.</p>
             <div class="hero-btns">
                 <button class="btn btn-primary" onclick="window.location.href='#menu'">Ver Menú</button>
-                <button class="btn btn-outline">Pedir Ahora</button>
+                <button class="btn btn-outline" onclick="handlePedirAhora()">Pedir Ahora</button>
             </div>
         </div>
     </section>
@@ -74,7 +74,7 @@
                     <h2>Combo Super Perro</h2>
                     <p>2 Perros Sencillos + 2 Gaseosas frías</p>
                     <div class="promo-price">$16.000</div>
-                    <button class="btn btn-primary" style="margin-top:1rem;">¡Lo quiero!</button>
+                    <button class="btn btn-primary" style="margin-top:1rem;" onclick="addPromoToCart()">¡Lo quiero!</button>
                 </div>
             </div>
         </div>
@@ -122,11 +122,35 @@
                     <div id="commentStatus" style="margin-top: 1rem; text-align: center; font-weight: 600;"></div>
                 </form>
 
-                <!-- List of published comments -->
-                <div id="commentsList">
-                    <!-- Comments will be injected here via JS -->
+                <!-- Slider of published comments -->
+                <div class="comments-slider-container">
+                    <button class="slider-arrow prev" id="prevComment"><i class="fas fa-chevron-left"></i></button>
+                    <div class="comments-slider-track-wrap">
+                        <div id="commentsList" class="comments-slider-track">
+                            <!-- Comments will be injected here via JS -->
+                        </div>
+                    </div>
+                    <button class="slider-arrow next" id="nextComment"><i class="fas fa-chevron-right"></i></button>
                 </div>
             </div>
+        </div>
+
+        <!-- Contact Info Block -->
+        <div style="margin-top: 4rem; text-align: center; background: #fafafa; padding: 3rem; border-radius: 25px; border: 1px solid #eee;">
+            <h3 style="font-family: var(--title-font); font-size: 2.5rem; color: var(--soft-black); margin-bottom: 2rem;">¿Deseas visitarnos?</h3>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 3rem; margin-bottom: 2rem;">
+                <div>
+                    <p style="color: var(--primary-red); font-weight: bold; margin-bottom: 0.5rem;"><i class="fas fa-map-marker-alt"></i> UBICACIÓN</p>
+                    <p style="font-size: 1.1rem; font-family: var(--body-font);">Cra 9 N° 10-15, San Gil</p>
+                </div>
+                <div>
+                    <p style="color: var(--primary-red); font-weight: bold; margin-bottom: 0.5rem;"><i class="fas fa-clock"></i> HORARIOS</p>
+                    <p style="font-size: 1.1rem; font-family: var(--body-font);">Lun a Dom: 4pm - 12am</p>
+                </div>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&query=Cra+9+N+10-15+San+Gil+Santander+Colombia" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.8rem; font-size: 1.1rem; padding: 1rem 2rem;">
+                <i class="fas fa-directions"></i> Cómo llegar con Google Maps
+            </a>
         </div>
     </section>
 
@@ -140,15 +164,20 @@
             <div class="footer-section">
                 <h3>Contacto</h3>
                 <p><i class="fas fa-map-marker-alt"></i> Cra 9 N° 10-15 San Gil</p>
-                <p><i class="fas fa-clock"></i> Lunes a Domingo: 4pm - 12am</p>
+                <div style="margin-top: 0.8rem;">
+                    <a href="https://www.google.com/maps/search/?api=1&query=Cra+9+N+10-15+San+Gil+Santander+Colombia" target="_blank" rel="noopener noreferrer" class="btn-outline" style="text-decoration: none; padding: 0.4rem 1rem; font-size: 0.8rem; border-width: 1px; display: inline-flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-map-marked-alt"></i> Ver en Google Maps
+                    </a>
+                </div>
+                <p style="margin-top: 1rem;"><i class="fas fa-clock"></i> Lunes a Domingo: 4pm - 12am</p>
             </div>
             <div class="footer-section">
                 <h3>Legal</h3>
                 <ul class="footer-links" style="list-style: none;">
-                    <li><a href="#">Protección de Datos Personales</a></li>
-                    <li><a href="#">Términos y Condiciones Promociones</a></li>
-                    <li><a href="#">Términos y Condiciones MiRony's</a></li>
-                    <li><a href="#">Política de Cookies</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLegalModal('datos')">Protección de Datos Personales</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLegalModal('promo')">Términos y Condiciones Promociones</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLegalModal('mironeys')">Términos y Condiciones MiRony's</a></li>
+                    <li><a href="javascript:void(0)" onclick="openLegalModal('cookies')">Política de Cookies</a></li>
                 </ul>
             </div>
             <div class="footer-section">
@@ -198,6 +227,123 @@
                 <span id="cartTotalValue">$0</span>
             </div>
             <button class="btn btn-primary" style="width: 100%; margin-top: 1.5rem;" id="checkoutBtn">Confirmar Pedido</button>
+            <p style="text-align: center; margin-top: 1rem;">
+                <a href="javascript:void(0)" id="viewMyOrders" style="color: #666; font-size: 0.9rem; text-decoration: underline;">Ver mis pedidos anteriores</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal profile-modal" style="max-width: 800px; width: 95%; padding: 2rem;">
+            <i class="fas fa-times close-modal" id="closeProfileModal"></i>
+            
+            <div class="profile-tabs">
+                <button class="profile-tab active" data-tab="info"><i class="fas fa-user"></i> Mi Perfil</button>
+                <button class="profile-tab" data-tab="addresses"><i class="fas fa-map-marker-alt"></i> Direcciones</button>
+                <button class="profile-tab" data-tab="orders"><i class="fas fa-shopping-bag"></i> Mis Pedidos</button>
+            </div>
+
+            <!-- Tab content: Info -->
+            <div id="tab-info" class="tab-pane active">
+                <div class="profile-header">
+                    <div class="profile-avatar-container">
+                        <img id="profileAvatar" src="https://ui-avatars.com/api/?name=User" alt="Avatar">
+                    </div>
+                    <div class="profile-main-info">
+                        <h2 id="profileNameDisplay">Nombre del Usuario</h2>
+                        <p id="profileRoleBadge" class="role-badge">Cliente</p>
+                    </div>
+                </div>
+
+                <div class="profile-form-grid">
+                    <div class="form-group">
+                        <label>Nombre Completo</label>
+                        <input type="text" id="editName" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Correo Electrónico</label>
+                        <input type="email" id="editEmail" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Número de Celular</label>
+                        <input type="tel" id="editPhone" readonly oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    </div>
+                </div>
+
+                <div class="profile-actions" style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center;">
+                    <button id="editToggleBtn" class="btn btn-outline" style="font-size: 1rem; padding: 0.6rem 1.5rem;">Editar información</button>
+                    <button id="saveProfileBtn" class="btn btn-primary" style="display: none; font-size: 1rem; padding: 0.6rem 2rem;">Guardar Cambios</button>
+                </div>
+            </div>
+
+            <!-- Tab content: Addresses -->
+            <div id="tab-addresses" class="tab-pane">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Mis Direcciones</h3>
+                    <button class="btn btn-primary" style="font-size: 0.9rem; padding: 0.5rem 1rem;" id="addNewAddressBtn">+ Agregar Nueva</button>
+                </div>
+                
+                <div id="addressList" class="address-grid">
+                    <!-- Addresses injected via JS -->
+                </div>
+
+                <!-- Add/Edit Address Form (Hidden) -->
+                <div id="addressForm" style="display: none; background: #f9f9f9; padding: 1.5rem; border-radius: 15px; margin-top: 1rem; text-align: left;">
+                    <h4 id="addressFormTitle">Nueva Dirección</h4>
+                    <div class="form-group">
+                        <label>Etiqueta (Ej: Casa, Oficina)</label>
+                        <input type="text" id="addrLabel" placeholder="Mi Casa">
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección</label>
+                        <input type="text" id="addrText" placeholder="Calle 10 # 5-20">
+                    </div>
+                    <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                        <button class="btn btn-primary" id="saveAddressBtn" style="flex: 1; font-size: 0.9rem;">Guardar</button>
+                        <button class="btn btn-outline" id="cancelAddressBtn" style="flex: 1; font-size: 0.9rem;">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab content: Orders -->
+            <div id="tab-orders" class="tab-pane">
+                <!-- Current Order Tracking (Visible only if there's an active order) -->
+                <div id="currentOrderSection" style="display: none; margin-bottom: 2.5rem;">
+                    <h3 style="color: var(--primary-red); margin-bottom: 1rem;"><i class="fas fa-motorcycle"></i> Pedido en Curso</h3>
+                    <div class="active-order-card">
+                        <div class="tracking-progress">
+                            <div class="progress-bar-container">
+                                <div id="trackingProgress" class="progress-bar" style="width: 25%;"></div>
+                            </div>
+                            <div class="progress-labels">
+                                <span class="active">Recibido</span>
+                                <span>Preparando</span>
+                                <span>En Camino</span>
+                                <span>Entregado</span>
+                            </div>
+                        </div>
+                        <div class="order-est-time">
+                            <span>Tiempo estimado: <strong id="estTime">25-40 min</strong></span>
+                            <span id="activeOrderStatus" class="status-badge status-processing">Cocinando</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 1.5rem; flex-direction: column;">
+                    <div id="topPurchasesSection" style="background: #fff8e6; padding: 1.2rem; border-radius: 15px;">
+                        <h4 style="margin-bottom: 0.8rem; font-size: 0.9rem;"><i class="fas fa-heart"></i> Lo que más te gusta</h4>
+                        <div id="topProductsList" style="display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 0.5rem;">
+                            <!-- Top products injected here -->
+                        </div>
+                    </div>
+
+                    <h3>Historial de Pedidos</h3>
+                    <div id="userOrdersList" style="text-align: left; max-height: 350px; overflow-y: auto; padding-right: 10px;">
+                        <!-- Orders will be injected here via JS -->
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -215,7 +361,7 @@
                     <input type="text" id="authName" placeholder="Tu nombre" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
 
                     <label style="font-size: 0.9rem; color: #666;">Número de Celular</label>
-                    <input type="tel" id="authPhone" placeholder="310 000 0000" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                    <input type="tel" id="authPhone" placeholder="310 000 0000" style="width:100%; padding:0.8rem; margin-bottom:1rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                 </div>
 
                 <label style="font-size: 0.9rem; color: #666;">Correo Electrónico</label>
@@ -235,6 +381,24 @@
         </div>
     </div>
 
+    <!-- CTA Auth Modal -->
+    <div class="modal-overlay" id="ctaModal">
+        <div class="modal" style="max-width: 400px; padding: 2.5rem 2rem; overflow: hidden;">
+            <i class="fas fa-times close-modal" id="closeCTAModal"></i>
+            <div style="font-size: 3.5rem; color: var(--primary-yellow); margin-bottom: 1.2rem;">
+                <i class="fas fa-hamburger"></i>
+            </div>
+            <h2 style="font-size: 2.2rem; color: var(--primary-red); margin-bottom: 0.8rem;">¡Únete al Sabor!</h2>
+            <p style="font-family: var(--body-font); color: #555; line-height: 1.5; margin-bottom: 1.5rem; font-size: 0.95rem;">
+                Para realizar tu pedido, necesitamos que seas parte de la familia Rony's.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+                <button class="btn btn-primary" onclick="openLoginFromCTA('register')" style="width: 100%; font-size: 1.2rem;">Crear mi Cuenta</button>
+                <button class="btn btn-outline" onclick="openLoginFromCTA('login')" style="width: 100%; border-color: var(--soft-black); color: var(--soft-black); font-size: 1.1rem; padding: 0.8rem;">Ya tengo cuenta / Entrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Payment Modal -->
     <div class="modal-overlay" id="paymentModal">
         <div class="modal" style="max-width: 500px;">
@@ -245,8 +409,14 @@
                 
                 <div style="margin-bottom: 1.5rem;">
                     <label style="display: block; margin-bottom: 0.5rem; font-weight: bold; font-size: 0.9rem;">Información de Entrega</label>
-                    <input type="text" id="deliveryAddress" placeholder="Dirección detallada (Ej: Cra 10 #5-20, Barruo Centro)" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
-                    <input type="tel" id="deliveryPhone" placeholder="Número de celular / Teléfono" style="width:100%; padding:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                    <div id="savedAddressesSection" style="display: none; margin-bottom: 0.8rem;">
+                        <select id="savedAddressSelector" style="width:100%; padding:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font); background: #f9f9f9; cursor: pointer;">
+                            <option value="">Selecciona una dirección guardada...</option>
+                        </select>
+                        <p style="font-size: 0.75rem; color: #888; margin-top: 0.3rem;">O escribe una nueva abajo:</p>
+                    </div>
+                    <input type="text" id="deliveryAddress" placeholder="Dirección detallada (Ej: Cra 10 #5-20, Barrio Centro)" style="width:100%; padding:0.8rem; margin-bottom:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);">
+                    <input type="tel" id="deliveryPhone" placeholder="Número de celular / Teléfono" style="width:100%; padding:0.8rem; border:1px solid #ddd; border-radius:10px; font-family:var(--body-font);" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                 </div>
                 
                 <label style="display: block; margin-bottom: 0.5rem; font-weight: bold;">Método de Pago</label>
@@ -271,6 +441,19 @@
             <p style="margin-top: 1rem; font-size: 0.8rem; color: #888;"><i class="fas fa-shield-alt"></i> Pago 100% seguro y encriptado</p>
         </div>
     </div>
+    <!-- Legal Information Modal -->
+    <div class="modal-overlay" id="legalModal">
+        <div class="modal" style="max-width: 600px; text-align: left; padding: 2.5rem;">
+            <i class="fas fa-times close-modal" onclick="closeLegalModal()"></i>
+            <h2 id="legalTitle" style="color: var(--primary-red); margin-bottom: 1.5rem; font-size: 2rem;"></h2>
+            <div id="legalContent" style="font-family: var(--body-font); color: #444; line-height: 1.6; max-height: 400px; overflow-y: auto; padding-right: 15px;">
+                <!-- Content injected via JS -->
+            </div>
+            <div style="margin-top: 2rem; text-align: center;">
+                <button class="btn btn-primary" onclick="closeLegalModal()" style="padding: 0.8rem 2.5rem;">Cerrar</button>
+            </div>
+        </div>
+    </div>
 
     <!-- WhatsApp Floating Button -->
     <a href="https://wa.me/573192021389" class="whatsapp-floating" target="_blank" rel="noopener noreferrer">
@@ -278,15 +461,27 @@
         <span>WhatsApp</span>
     </a>
 
+    <!-- Custom Notifications Toast -->
+    <div id="notificationToast" class="notification-toast">
+        <div class="toast-content">
+            <div class="toast-icon">🍱</div>
+            <div class="toast-text">
+                <h4 id="toastTitle">Actualización de Pedido</h4>
+                <p id="toastMessage">Tu pedido ha cambiado de estado.</p>
+            </div>
+            <i class="fas fa-times close-toast" onclick="closeToast()"></i>
+        </div>
+    </div>
+
     <!-- Chatbase Chatbot Integration -->
     <script>
     (function(){if(!window.chatbase||window.chatbase("getState")!=="initialized"){window.chatbase=(...arguments)=>{if(!window.chatbase.q){window.chatbase.q=[]}window.chatbase.q.push(arguments)};window.chatbase=new Proxy(window.chatbase,{get(target,prop){if(prop==="q"){return target.q}return(...args)=>target(prop,...args)}})}const onLoad=function(){const script=document.createElement("script");script.src="https://www.chatbase.co/embed.min.js";script.id="9-Bxs-Fjg3F08qT6yq5-z";script.domain="https://www.chatbase.co";document.body.appendChild(script)};if(document.readyState==="complete"){onLoad()}else{window.addEventListener("load",onLoad)}})();
     
-    // Position Chatbase above the cart button
+    // Position Chatbase precisely aligned with other icons
     window.chatbase("setConfig", {
         "button": {
-            "bottom": 120,
-            "right": 40
+            "bottom": 20,
+            "right": 25
         }
     });
     </script>

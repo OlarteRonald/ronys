@@ -51,46 +51,54 @@ async function init() {
 async function loadDashboardMetrics() {
     try {
         // 1. Resumen General
-        const { data: summary } = await _supabase.from('view_ventas_resumen').select('*').single();
+        const { data: summary, error: sumError } = await _supabase.from('view_ventas_resumen').select('*').maybeSingle();
+        
+        if (sumError) console.error("Error view_ventas_resumen:", sumError);
+        
+        const safeSetText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.innerText = text;
+        };
+
         if (summary) {
-            document.getElementById('totalSales').innerText = `$${Number(summary.ingresos_totales || 0).toLocaleString()}`;
-            document.getElementById('totalOrders').innerText = summary.pedidos_mes || summary.total_pedidos || 0;
-            document.getElementById('avgTicket').innerText = `$${Math.round(summary.ticket_promedio || 0).toLocaleString()}`;
-            document.getElementById('salesToday').innerText = `$${Number(summary.ventas_hoy || 0).toLocaleString()}`;
-            document.getElementById('salesWeek').innerText = `$${Number(summary.ventas_semana || 0).toLocaleString()}`;
-            document.getElementById('salesYear').innerText = `$${Number(summary.ventas_year || 0).toLocaleString()}`;
+            safeSetText('totalSales', `$${Number(summary.ingresos_totales || 0).toLocaleString()}`);
+            safeSetText('totalOrders', summary.total_pedidos || 0);
+            safeSetText('avgTicket', `$${Math.round(summary.ticket_promedio || 0).toLocaleString()}`);
+            safeSetText('salesToday', `$${Number(summary.ventas_hoy || 0).toLocaleString()}`);
+            safeSetText('salesWeek', `$${Number(summary.ventas_semana || 0).toLocaleString()}`);
+            safeSetText('salesYear', `$${Number(summary.ventas_year || 0).toLocaleString()}`);
         }
 
         const { data: profiles } = await _supabase.from('profiles').select('id');
-        document.getElementById('totalUsers').innerText = profiles?.length || 0;
+        safeSetText('totalUsers', profiles?.length || 0);
 
         // 2. Tasa de Recompra
-        const { data: reorder } = await _supabase.from('view_tasa_recompra').select('*').single();
+        const { data: reorder } = await _supabase.from('view_tasa_recompra').select('*').maybeSingle();
         if (reorder) {
-            document.getElementById('reorderRate').innerText = `${Math.round(reorder.tasa_recompra_porcentaje || 0)}%`;
+            safeSetText('reorderRate', `${Math.round(reorder.tasa_recompra_porcentaje || 0)}%`);
         }
 
         // 3. Ventas por Categoría (Pie Chart)
         const { data: catData } = await _supabase.from('view_ventas_categoria').select('*');
-        renderPieChart(catData);
+        if (catData && catData.length > 0) renderPieChart(catData);
 
         // 4. Ventas por Producto (Bar Chart)
         const { data: prodData } = await _supabase.from('view_top_productos').select('*').limit(5);
-        renderProductsBarChart(prodData);
+        if (prodData && prodData.length > 0) renderProductsBarChart(prodData);
 
         // 5. Horas Pico (Line/Bar)
         const { data: hourData } = await _supabase.from('view_ventas_por_hora').select('*');
-        renderHoursChart(hourData);
+        if (hourData && hourData.length > 0) renderHoursChart(hourData);
 
         // 6. Días de la semana
         const { data: daysData } = await _supabase.from('view_ventas_dia_semana').select('*');
-        renderDaysChart(daysData);
+        if (daysData && daysData.length > 0) renderDaysChart(daysData);
 
         // 7. Top Clientes (Table)
         const { data: topCustomers } = await _supabase.from('view_metricas_clientes').select('*').limit(10);
-        renderTopCustomersTable(topCustomers);
+        if (topCustomers) renderTopCustomersTable(topCustomers);
 
-        // 8. Crecimiento (Mocking daily trend if no historical data)
+        // 8. Crecimiento
         renderGrowthChart([]);
         
     } catch (err) {
@@ -246,60 +254,112 @@ async function loadProducts() {
 }
 
 async function loadUsers() {
-    const { data: users } = await _supabase.from('profiles').select('*').order('created_at', { ascending: false });
-    const tbody = document.getElementById('usersTableBody');
-    if (!tbody) return;
-    tbody.innerHTML = '';
-    
-    users.forEach(u => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${u.full_name || u.name || 'Sin nombre'}</td>
-            <td style="font-size: 0.85rem; color: #666;">${u.email || '-'}</td>
-            <td>${u.phone || '-'}</td>
-            <td><span class="status-badge" style="background:#eee; color:#333;">${u.role}</span></td>
-            <td><span class="status-badge ${u.status === 'active' ? 'status-active' : 'status-cancelled'}">${u.status}</span></td>
-            <td>
-                <button class="action-btn" onclick="updateUserStatus('${u.id}', '${u.status}')" title="Bloquear/Activar">
-                    <i class="fas ${u.status === 'active' ? 'fa-user-lock' : 'fa-user-check'}"></i>
-                </button>
-            </td>
-        `;
-        tbody.appendChild(tr);
-    });
+    try {
+        const { data: users, error } = await _supabase
+            .from('profiles')
+            .select('*')
+            .order('created_at', { ascending: false });
+        
+        if (error) throw error;
+        
+        const tbody = document.getElementById('usersTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        
+        users.forEach(u => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><strong>${u.name || 'Sin nombre'}</strong></td>
+                <td style="font-size: 0.85rem; color: #666;">${u.email || '-'}</td>
+                <td>${u.phone || '-'}</td>
+                <td><span class="status-badge" style="background:#eee; color:#333; font-size:0.75rem;">${u.role}</span></td>
+                <td><span class="status-badge ${u.status === 'active' ? 'status-active' : 'status-cancelled'}">${u.status}</span></td>
+                <td>
+                    <button class="action-btn" onclick="updateUserStatus('${u.id}', '${u.status}')" title="Bloquear/Activar">
+                        <i class="fas ${u.status === 'active' ? 'fa-user-lock' : 'fa-user-check'}"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } catch (err) {
+        console.error("Error cargando usuarios:", err);
+    }
 }
+
+// --- Realtime & Sound Notifications ---
+const orderSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+
+function setupRealtime() {
+    _supabase
+        .channel('any')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pedidos' }, payload => {
+            console.log('¡Nuevo pedido recibido!', payload);
+            orderSound.play().catch(e => console.log("Interacción requerida para sonido"));
+            loadOrders();
+            // Notificación visual si el admin no está en la pestaña pedidos
+            showNotification("🍱 Nuevo Pedido de Rony's ha llegado!");
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pedidos' }, payload => {
+            loadOrders();
+        })
+        .subscribe();
+}
+
+function showNotification(text) {
+    if (Notification.permission === "granted") {
+        new Notification(text);
+    } else if (Notification.permission !== "denied") {
+        Notification.requestPermission();
+    }
+}
+
+// --- Orders Management ---
 
 async function loadOrders() {
     try {
-        const { data: orders, error } = await _supabase.from('pedidos').select('*, profiles!usuario_id(name)');
+        const { data: orders, error } = await _supabase
+            .from('view_admin_pedidos')
+            .select('*')
+            .order('fecha_pedido', { ascending: false });
         
-        if (error) {
-            console.error("Error cargando pedidos:", error);
-            return;
-        }
+        if (error) throw error;
 
         const tbody = document.getElementById('ordersTableBody');
         if (!tbody) return;
         tbody.innerHTML = '';
         
-        console.log("Pedidos cargados:", orders?.length);
+        // Count new orders for badge
+        const newOrdersCount = orders.filter(o => o.estado_pedido === 'Pedido recibido').length;
+        const badge = document.getElementById('newOrdersBadge');
+        if (badge) {
+            badge.innerText = newOrdersCount;
+            badge.style.display = newOrdersCount > 0 ? 'block' : 'none';
+        }
         
-        (orders || []).forEach(o => {
+        orders.forEach(o => {
             const tr = document.createElement('tr');
+            
+            // Format products list
+            const prodList = o.productos?.map(p => `${p.cantidad}x ${p.nombre}`).join('<br>') || 'Sin productos';
+            
             tr.innerHTML = `
-                <td>#${o.id.substring(0,8)}</td>
-                <td>${o.profiles?.name || 'Cliente'}</td>
-                <td>$${Number(o.total_amount).toLocaleString()}</td>
+                <td>#${o.id.substring(0,6)}</td>
+                <td><strong>${o.cliente_nombre}</strong></td>
+                <td>${o.telefono || '<span style="color:#ccc">N/A</span>'}</td>
+                <td style="font-size: 0.85rem;">${o.direccion_envio || '<span style="color:#ccc">N/A</span>'}</td>
+                <td style="font-size: 0.8rem;">${prodList}</td>
+                <td style="font-weight:bold">$${Number(o.total).toLocaleString()}</td>
                 <td>
-                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="action-btn" style="border:1px solid #ddd; padding:2px; border-radius:4px;">
-                        <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Pendiente</option>
-                        <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>En Proceso</option>
-                        <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Completado</option>
-                        <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Cancelado</option>
+                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="status-select">
+                        <option value="Pedido recibido" ${o.estado_pedido === 'Pedido recibido' ? 'selected' : ''}>Pedido recibido</option>
+                        <option value="En preparación" ${o.estado_pedido === 'En preparación' ? 'selected' : ''}>En preparación</option>
+                        <option value="En camino" ${o.estado_pedido === 'En camino' ? 'selected' : ''}>En camino</option>
+                        <option value="Entregado" ${o.estado_pedido === 'Entregado' ? 'selected' : ''}>Entregado</option>
+                        <option value="Cancelado" ${o.estado_pedido === 'Cancelado' ? 'selected' : ''}>Cancelado</option>
                     </select>
                 </td>
-                <td>${new Date(o.created_at).toLocaleDateString()}</td>
-                <td><button class="action-btn"><i class="fas fa-info-circle"></i></button></td>
+                <td>${new Date(o.fecha_pedido).toLocaleString()}</td>
             `;
             tbody.appendChild(tr);
         });
@@ -307,6 +367,26 @@ async function loadOrders() {
         console.error("Error cargando pedidos:", err);
     }
 }
+
+async function updateOrderStatus(id, newStatus) {
+    const { error } = await _supabase
+        .from('pedidos')
+        .update({ estado_pedido: newStatus })
+        .eq('id', id);
+    
+    if (error) {
+        alert("Error actualizando estado: " + error.message);
+    } else {
+        loadOrders(); // Refresh table
+    }
+}
+
+// --- Initial Setup ---
+document.addEventListener('DOMContentLoaded', () => {
+    checkAdmin();
+    setupRealtime();
+    if (Notification.permission !== "granted") Notification.requestPermission();
+});
 
 // Actions
 async function toggleProduct(id, current) {
@@ -327,11 +407,6 @@ async function updateUserStatus(id, currentStatus) {
     loadUsers();
 }
 
-async function updateOrderStatus(id, newStatus) {
-    await _supabase.from('pedidos').update({ status: newStatus }).eq('id', id);
-    loadOrders();
-}
-
 // Initial Call
 document.addEventListener('DOMContentLoaded', checkAdmin);
 
@@ -339,3 +414,12 @@ document.getElementById('logoutBtn').addEventListener('click', async () => {
     await _supabase.auth.signOut();
     window.location.href = 'index.html';
 });
+
+if (document.getElementById('enableAudio')) {
+    document.getElementById('enableAudio').addEventListener('click', () => {
+        orderSound.play().then(() => {
+            alert("✅ ¡Sonido activado correctamente! Ahora escucharás cuando lleguen nuevos pedidos.");
+        }).catch(e => alert("Error al activar sonido: " + e.message));
+        if (Notification.permission !== "granted") Notification.requestPermission();
+    });
+}
